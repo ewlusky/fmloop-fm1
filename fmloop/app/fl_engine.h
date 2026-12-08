@@ -1,0 +1,82 @@
+/* FMLOOP's sound: four parts (a drum kit, a bass, a chord voice, a lead), their effects and the punch-in effects.
+ * Hardware-free C99 with single-precision floats only: no double, no libm. SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Evan (ewlusky). */
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+
+#define FL_SR 44100
+#define FL_NPART 4
+enum { FL_DRUMS, FL_BASS, FL_CHORDS, FL_LEAD };
+#define FL_NKNOB 4
+#define FL_NDRUM 16
+/* The punch-in effects: a pool of twenty-four. Each has three values of its own, each value a number 0..n-1 (a
+ * place on a list of named values, or a plain amount). The first nine use the tape (the last three quarters of a
+ * second of the music): one of those at a time, the newest. The others can all be on together. */
+enum { FL_FX_REPEAT, FL_FX_BOUNCE, FL_FX_HALF, FL_FX_DOUBLE, FL_FX_REVERSE, FL_FX_STOP, FL_FX_SCRATCH, FL_FX_SHUFFLE,
+       FL_FX_FREEZE,
+       FL_FX_LOWPASS, FL_FX_HIPASS, FL_FX_SWEEP, FL_FX_CRUSH, FL_FX_DRIVE, FL_FX_GATE, FL_FX_PUMP, FL_FX_ECHO,
+       FL_FX_WASH, FL_FX_ROBOT, FL_FX_WOBBLE, FL_FX_FLANGE, FL_FX_BUILD, FL_FX_SOLO, FL_FX_HARMONY, FL_NFXT };
+#define FL_FX_NTAPE FL_FX_LOWPASS       /* the effects below this one use the tape */
+#define FL_NFXP 3
+typedef struct {
+    const char *name;                   /* nine letters at most */
+    uint8_t n, def;                     /* how many values; the one it starts with */
+    const char *const *list;            /* the values' names (nine letters at most), or 0: an amount, shown as a bar */
+} fl_fxpar;
+typedef struct {
+    const char *name;
+    fl_fxpar p[FL_NFXP];
+} fl_fxdef;
+#define FL_NSRC 4                       /* who plays a note: 0 the keys, 1..3 the loops' layers and the band */
+
+void fl_eng_init(void);
+int fl_eng_npatch(int part);
+const char *fl_eng_patch_name(int part, int idx);
+const char *fl_eng_drum_name(int drum);
+void fl_eng_patch(int part, int idx);            /* the part's sound, with that sound's own knob settings */
+int fl_eng_patch_now(int part);
+/* each sound remembers its knobs (the first FL_KMEM of a list): a byte a knob, 0 as made, else 1 + 254 x where it is */
+#define FL_KMEM 32
+int fl_eng_knob_mem(int part, int idx, uint8_t *k4);           /* 1 when sound idx has a knob of its own */
+void fl_eng_knob_mem_set(int part, int idx, const uint8_t *k4); /* 0: as made */
+void fl_eng_knob_forget(void);
+void fl_eng_knob(int part, int k, float v);      /* knob k of the part, 0..1 */
+float fl_eng_knob_now(int part, int k);
+/* Each sound has four knobs of its own: what knob k of the part's sound now does, as the screen names it, and as a
+ * word where its value is one of a list (an arpeggio, a ratio; 0: a plain amount). A job is one of the catalogue. */
+const char *fl_eng_knob_name(int part, int k);
+const char *fl_eng_knob_word(int part, int k);
+int fl_eng_knob_job(int part, int idx, int k);   /* sound idx of the part: knob k's job */
+const char *fl_eng_job_name(int job);
+const char *fl_eng_job_what(int job);
+/* what a knob does to its part's creature on the screen: its colour, a sway, a shadow (echo), red eyes (grit), how
+ * high it jumps (a note's length), speed lines (a slide, an arpeggio) */
+enum { FL_LOOK_COLOUR, FL_LOOK_SWAY, FL_LOOK_GHOST, FL_LOOK_GRIT, FL_LOOK_HOP, FL_LOOK_TRAIL };
+int fl_eng_knob_look(int part, int k);
+void fl_eng_level(int part, float v);            /* 0..1, 0.7 the usual */
+void fl_eng_mute(int part, int on);
+void fl_eng_tempo(float bpm);
+void fl_eng_sync(float beat);                    /* where the clock is, in beats (the effects that keep time) */
+void fl_eng_note_on(int part, int note, float vel, int src, int gate);   /* gate: samples until it lets go; 0: note_off does */
+void fl_eng_note_off(int part, int note, int src);
+/* the note `from` that player src holds becomes `to` at once, the same voice (no new attack, no slide): an 8-bit
+ * console's arpeggio. 0 when it holds no such note */
+int fl_eng_note_move(int part, int from, int to, int src);
+void fl_eng_drum(int drum, float vel);
+void fl_eng_all_off(int part);                   /* -1: every part */
+void fl_eng_release(int part, int src);          /* the notes one player holds let go, as a key let go would (-1: every part) */
+void fl_eng_click(int accent);
+void fl_eng_click_level(float v);
+const fl_fxdef *fl_eng_fx_def(int type);
+const char *fl_eng_fx_name(int type);
+const char *fl_eng_fx_val(int type, int k, int v, char *buf);    /* value v of its knob k as the screen shows it; buf: 4 bytes */
+void fl_eng_fx_par(int type, int k, int v);      /* knob k (0..2) of an effect: 0..n-1 */
+int fl_eng_fx_par_now(int type, int k);
+void fl_eng_fx(int type, int on);
+uint32_t fl_eng_fx_mask(void);                   /* the effects that are on, a bit each */
+int fl_eng_fx_solo(void);                        /* the parts SOLO keeps, a bit each (all four when it is off) */
+void fl_eng_fanfare(int root, int third, int fifth);     /* the hat party's fanfare: up the chord on root */
+void fl_eng_render(int32_t *lr, uint32_t n, float gain);   /* n stereo frames, interleaved, 24-bit */
+float fl_eng_peak(int part);                     /* how loud the part is now, 0..1 (for the picture) */
+int fl_eng_voices(void);                         /* voices sounding (for the load test) */

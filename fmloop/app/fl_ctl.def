@@ -1,0 +1,132 @@
+/* FMLOOP's control map: the one list of what every control does. SPDX-License-Identifier: MIT
+ *
+ *   CTL(mode, control, gesture, part, job, "label", "what it does")
+ *
+ * mode     PLAY (the main page), FX (while FX is held), FXKEY (while an effect key is held), STYLE (while ARP is
+ *          held), SEQ (while SEQ is held), SETUP (the GLO page), DICE (GLO again), EDIT (the note editor, KEEP held)
+ * control  a button, an encoder, the pot or a key group, as printed on the FM-1
+ * gesture  TAP, HOLD (held down: 0.6 s for REC, 0.8 s for a part, 2 s for HOME), TURN, PRESS (keys),
+ *          DTAP (two quick presses)
+ * part     ANY, or DRUMS / BASS / CHORDS / LEAD when the job depends on the chosen part
+ * job      the job's own name: no two controls may share one inside a mode
+ *
+ * The screen's knob labels, the manual's table (tools/controls.py) and the check that fails the build when two
+ * controls do the same job, or one control has two jobs for the same gesture, all read this file. */
+
+/* ---- PLAY: the main page ------------------------------------------------------------------------------- */
+CTL(PLAY, SEL,    TAP,  ANY,    PART_DRUMS,   "DRUMS",    "choose the drums; chosen already: mute or unmute them")
+CTL(PLAY, ENV,    TAP,  ANY,    PART_BASS,    "BASS",     "choose the bass; chosen already: mute or unmute it")
+CTL(PLAY, LFO,    TAP,  ANY,    PART_CHORDS,  "CHORDS",   "choose the chords; chosen already: mute or unmute them")
+CTL(PLAY, EDIT,   TAP,  ANY,    PART_LEAD,    "LEAD",     "choose the lead; chosen already: mute or unmute it")
+CTL(PLAY, SEL,    HOLD, ANY,    CLEAR_DRUMS,  "WIPE",     "wipe the drums' loop (REC held brings it back)")
+CTL(PLAY, ENV,    HOLD, ANY,    CLEAR_BASS,   "WIPE",     "wipe the bass loop")
+CTL(PLAY, LFO,    HOLD, ANY,    CLEAR_CHORDS, "WIPE",     "wipe the chords' loop")
+CTL(PLAY, EDIT,   HOLD, ANY,    CLEAR_LEAD,   "WIPE",     "wipe the lead's loop")
+CTL(PLAY, REC,    TAP,  ANY,    RECORD,       "REC",      "record on the chosen part, or stop recording; from a stop it counts one bar in first")
+CTL(PLAY, REC,    HOLD, ANY,    UNDO,         "TAKE BACK", "take back the last layer of the chosen part; again: bring it back; after a wipe: bring the loop back")
+CTL(PLAY, PLAY,   TAP,  ANY,    TRANSPORT,    "PLAY",     "start from the top, or stop")
+CTL(PLAY, SAVE,   TAP,  ANY,    KEEP,         "KEEP",     "keep what you just played: the last pass becomes a layer of the chosen part")
+CTL(PLAY, SAVE,   HOLD, ANY,    EDIT_OPEN,    "EDIT",     "held: the note editor for the chosen part's loop (the next table)")
+CTL(PLAY, ARP,    TAP,  ANY,    STYLE,        "STYLE",    "the next way the chosen part plays: drum beats and bass lines by themselves; the chords held, strummed, picked, stabbed, arpeggiated or chip-arpeggiated; the lead's keys arpeggiated")
+CTL(PLAY, ARP,    HOLD, ANY,    STYLE_PAGE,   "STYLE PAGE", "while held: the chosen part's style page (the table While ARP is held)")
+CTL(PLAY, SEQ,    TAP,  ANY,    SEC_SWAP,     "A / B",    "to the section you were in before (B the first time) at the next bar line, with a drum fill up to it when the drums play; again before the line: called off. Stopped: at once. A chain playing: it lets go, and the song stays where it is")
+CTL(PLAY, SEQ,    HOLD, ANY,    SEC_LAYER,    "SECTIONS", "while held: the four part buttons are sections A, B and C and the fill; two or more sections tapped in turn are a chain (held and let go with nothing pressed: only a look)")
+CTL(PLAY, GLO,    TAP,  ANY,    SETUP_OPEN,   "SETUP",    "open the setup page")
+CTL(PLAY, HOME,   TAP,  ANY,    RESET,        "RESET",    "everything locked or latched lets go: effects, chord changes; the octaves go home")
+CTL(PLAY, HOME,   HOLD, ANY,    NEW_SONG,     "NEW SONG", "held two seconds: all four loops wiped, the band and the progression off (REC held brings a loop back)")
+CTL(PLAY, FX,     HOLD, ANY,    FX_LAYER,     "FX",       "while held: the white keys are the sixteen effect keys, the four knobs are the four levels")
+CTL(PLAY, OCTDN,  TAP,  ANY,    OCT_DOWN,     "OCT-",     "the chosen part an octave lower")
+CTL(PLAY, OCTUP,  TAP,  ANY,    OCT_UP,       "OCT+",     "the chosen part an octave higher")
+CTL(PLAY, SELECT, TURN, ANY,    TEMPO,        "TEMPO",    "the tempo, 40 to 240 beats a minute")
+CTL(PLAY, ALGO,   TURN, ANY,    PROGRESSION,  "CHORDS",   "the chord progression that plays by itself; FREE: none. The last two, WANDER and WANDER FAR, walk a new way each time round and always come home (the DICE page says how)")
+CTL(PLAY, PRESET, TURN, ANY,    SOUND,        "SOUND",    "the chosen part's sound; each sound keeps its knobs as you left them, and the song keeps them too")
+CTL(PLAY, MASTER, TURN, ANY,    VOLUME,       "VOLUME",   "the volume")
+CTL(PLAY, K1,     TURN, ANY,    KNOB_1,       "VALUE 1",  "the chosen sound's first value: each sound has four of its own, named on the screen (see The sounds and their knobs)")
+CTL(PLAY, K2,     TURN, ANY,    KNOB_2,       "VALUE 2",  "its second")
+CTL(PLAY, K3,     TURN, ANY,    KNOB_3,       "VALUE 3",  "its third")
+CTL(PLAY, K4,     TURN, ANY,    KNOB_4,       "VALUE 4",  "its fourth")
+CTL(PLAY, WHITE,  PRESS, DRUMS, D_PADS,       "PADS",     "the sixteen drums")
+CTL(PLAY, BLACK,  PRESS, DRUMS, D_ROLLS,      "ROLLS",    "held: the last drum rolls, a different speed on each black key")
+CTL(PLAY, WHITE,  PRESS, BASS,  B_NOTES,      "NOTES",    "play the bass")
+CTL(PLAY, BLACK,  PRESS, BASS,  B_SHARPS,     "NOTES",    "the notes between")
+CTL(PLAY, WHITE,  PRESS, CHORDS, C_CHORDS,    "CHORDS",   "each white key is a chord of the key you are in")
+CTL(PLAY, BLACK,  PRESS, CHORDS, C_CHANGE,    "CHANGE",   "held: changes the chord, each black key its own way: from the left INV 1, INV 2, WIDE, FLIP, 7TH, SUS4, ADD9, FLAT, SUS2, 6TH, DIM; held together they add up")
+CTL(PLAY, BLACK,  DTAP, CHORDS, C_LATCH,      "LATCH",    "a chord change stays on until tapped again")
+CTL(PLAY, WHITE,  PRESS, LEAD,  L_NOTES,      "NOTES",    "play the lead")
+CTL(PLAY, BLACK,  PRESS, LEAD,  L_SHARPS,     "NOTES",    "the notes between")
+
+/* ---- FX: while FX is held ------------------------------------------------------------------------------ */
+CTL(FX,   WHITE,  PRESS, ANY,   FX_PUNCH,     "EFFECT",   "the key's effect for as long as the key is down; while it is down the controls of the next table are its own")
+CTL(FX,   K1,     TURN, ANY,    LEVEL_DRUMS,  "DRUMS",    "the drums' level")
+CTL(FX,   K2,     TURN, ANY,    LEVEL_BASS,   "BASS",     "the bass level")
+CTL(FX,   K3,     TURN, ANY,    LEVEL_CHORDS, "CHORDS",   "the chords' level")
+CTL(FX,   K4,     TURN, ANY,    LEVEL_LEAD,   "LEAD",     "the lead's level")
+CTL(FX,   HOME,   HOLD, ANY,    FX_FACTORY,   "ALL AS NEW", "held two seconds: all sixteen effect keys get back the effects and the values they came with (the loops are left alone)")
+CTL(FX,   MASTER, TURN, ANY,    VOLUME,       "VOLUME",   "the volume")
+
+/* ---- FXKEY: while an effect key is held (FX itself may be let go once the key is down) ------------------ */
+CTL(FXKEY, K1,    TURN, ANY,    FX_VALUE1,    "FIRST",    "the effect's first value; its name and where it stands are on the screen")
+CTL(FXKEY, K2,    TURN, ANY,    FX_VALUE2,    "SECOND",   "its second value")
+CTL(FXKEY, K3,    TURN, ANY,    FX_VALUE3,    "THIRD",    "its third value")
+CTL(FXKEY, K4,    TURN, ANY,    FX_LOCK,      "LOCK",     "to the right: the effect stays on when the key is let go; to the left: it is free again (HOME lets every lock go)")
+CTL(FXKEY, SELECT, TURN, ANY,   FX_SWAP,      "EFFECT",   "another effect for this key, round the pool of twenty-four; it comes with its own first values and sounds at once")
+CTL(FXKEY, HOME,  TAP,  ANY,    FX_ASNEW,     "AS NEW",   "this key gets back the effect and the values it came with")
+CTL(FXKEY, MASTER, TURN, ANY,   VOLUME,       "VOLUME",   "the volume")
+
+/* ---- STYLE: while ARP is held (the main page's other controls keep their jobs) ------------------------------ */
+CTL(STYLE, SELECT, TURN, ANY,   STYLE_PICK,   "STYLE",    "the chosen part's style, from OFF (BLOCK on the chords) through each one, without tapping round")
+CTL(STYLE, K1,    TURN, CHORDS, ST_FIRST_C,   "RHYTHM / ORDER", "STRUM and STAB: the rhythm of strokes (ONCE, HALVES, QUARTERS, EIGHTHS, FOLK, POP, FUNK, CHUCK, PUSH, COMP, OFFBEAT, GALLOP). PICK, ARP, CHIP: the order of the notes (UP, DOWN, UP DOWN, DOWN UP, INWARD, OUTWARD, THUMB, PINKY, ALBERTI, STAIRS, TRAVIS, RANDOM)")
+CTL(STYLE, K2,    TURN, CHORDS, ST_SECOND_C,  "STROKE / RATE", "STRUM and STAB: the time from string to string, TOGETHER (a stab) to 23 ms (9 ms as a guitarist strums). PICK, ARP, CHIP: how fast, 1/4 to 1/32 with triplets, or CHIP 30 and CHIP 60, a console's frames: one voice that changes its note 30 or 60 times a second")
+CTL(STYLE, K3,    TURN, CHORDS, ST_THIRD_C,   "FEEL / RANGE", "STRUM and STAB: where the strokes fall: STRAIGHT, HUMAN, BEHIND, AHEAD, SWING, SHUFFLE. PICK, ARP, CHIP: over 1 to 4 octaves")
+CTL(STYLE, K4,    TURN, CHORDS, ST_DICE_C,    "DICE",     "0 to 10: strokes or notes left out, added, played harder or softer, an octave up or twice in a step; a new variation every two bars as the DICE page's ROLL, HOLD and RETURN say. 0: as set")
+CTL(STYLE, K1,    TURN, LEAD,   ST_ORDER_L,   "ORDER",    "the order of the arpeggio's notes (as for the chords)")
+CTL(STYLE, K2,    TURN, LEAD,   ST_RATE_L,    "RATE",     "how fast (as for the chords)")
+CTL(STYLE, K3,    TURN, LEAD,   ST_RANGE_L,   "RANGE",    "over 1 to 4 octaves")
+CTL(STYLE, K4,    TURN, LEAD,   ST_DICE_L,    "DICE",     "as for the chords")
+CTL(STYLE, HOME,  TAP,  ANY,    STYLE_OFF,    "OFF",      "the part plays as it is played (no style), and the style's four values are as they came")
+CTL(STYLE, MASTER, TURN, ANY,   VOLUME,       "VOLUME",   "the volume")
+
+/* ---- SEQ: while SEQ is held ----------------------------------------------------------------------------- */
+CTL(SEQ,  SEL,    TAP,  ANY,    SEC_A,        "A",        "to section A at the next bar line, with no fill (the section you are in: a change that waits is called off). After another section: the chain's next place")
+CTL(SEQ,  ENV,    TAP,  ANY,    SEC_B,        "B",        "to section B at the next bar line; after another section: the chain's next place")
+CTL(SEQ,  LFO,    TAP,  ANY,    SEC_C,        "C",        "to section C at the next bar line; after another section: the chain's next place")
+CTL(SEQ,  EDIT,   TAP,  ANY,    FILL,         "FILL",     "the drums play a fill to the end of the bar; the song stays where it is")
+CTL(SEQ,  HOME,   HOLD, ANY,    SEC_ONLY,     "ONLY THIS", "held two seconds: only the section you are in keeps its loops, and the other two are the same as it again; once more gives them theirs back")
+CTL(SEQ,  MASTER, TURN, ANY,    VOLUME,       "VOLUME",   "the volume")
+
+/* ---- EDIT: the note editor (KEEP held; the loop plays on, the keys go on playing) ------------------------ */
+CTL(EDIT, K1,     TURN, ANY,    ED_NOTE,      "NOTE",     "which note: the next or the one before, round the loop; it sounds, and it is marked on its lane")
+CTL(EDIT, K2,     TURN, ANY,    ED_START,     "START",    "move it, a step of SNAP at a time (a sixteenth when SNAP is off)")
+CTL(EDIT, K3,     TURN, ANY,    ED_LENGTH,    "LENGTH",   "make it longer or shorter; on the drums LEVEL: louder or softer")
+CTL(EDIT, K4,     TURN, ANY,    ED_PITCH,     "PITCH",    "a semitone up or down; on the drums another drum, on the chords another chord (its changes kept)")
+CTL(EDIT, REC,    TAP,  ANY,    ED_DELETE,    "DELETE",   "delete the note")
+CTL(EDIT, REC,    HOLD, ANY,    ED_UNDELETE,  "BACK",     "the note deleted last comes back")
+CTL(EDIT, SAVE,   TAP,  ANY,    ED_DONE,      "DONE",     "close the editor")
+CTL(EDIT, HOME,   TAP,  ANY,    ED_HOME,      "DONE",     "close the editor")
+CTL(EDIT, PLAY,   TAP,  ANY,    TRANSPORT,    "PLAY",     "start from the top, or stop")
+CTL(EDIT, MASTER, TURN, ANY,    VOLUME,       "VOLUME",   "the volume")
+
+/* ---- SETUP: the GLO page (the keys go on playing) ------------------------------------------------------- */
+CTL(SETUP, SELECT, TURN, ANY,   SETUP_ROW,    "ROW",      "which setting")
+CTL(SETUP, PRESET, TURN, ANY,   SETUP_VALUE,  "VALUE",    "change it (LOOP: AUTO closes a first loop when REC is pressed; 1 to 16 BARS or PROGRESSION, the progression's length, close it by themselves)")
+CTL(SETUP, K1,     TURN, ANY,   LEVEL_DRUMS,  "DRUMS",    "the drums' level (the MIX under the list)")
+CTL(SETUP, K2,     TURN, ANY,   LEVEL_BASS,   "BASS",     "the bass level")
+CTL(SETUP, K3,     TURN, ANY,   LEVEL_CHORDS, "CHORDS",   "the chords' level")
+CTL(SETUP, K4,     TURN, ANY,   LEVEL_LEAD,   "LEAD",     "the lead's level")
+CTL(SETUP, GLO,    TAP,  ANY,   DICE_OPEN,    "DICE",     "the DICE page (the next table)")
+CTL(SETUP, HOME,   TAP,  ANY,   SETUP_HOME,   "BACK",     "back to the main page")
+CTL(SETUP, PLAY,   TAP,  ANY,   TRANSPORT,    "PLAY",     "start from the top, or stop")
+CTL(SETUP, MASTER, TURN, ANY,   VOLUME,       "VOLUME",   "the volume")
+
+/* ---- DICE: GLO again from the setup page (the keys go on playing) ----------------------------------------- */
+CTL(DICE, K1,     TURN, ANY,    IMP_DRUMS,    "DRUMS",    "how far the drums improvise on their loop, 0 to 10: a hit becomes another drum the player put on that sixteenth (the kick keeps the one). 0: the loop as played")
+CTL(DICE, K2,     TURN, ANY,    IMP_BASS,     "BASS",     "how far the bass improvises: the player's own notes in a new order, every two in a row two the player played in a row, at the loop's own times")
+CTL(DICE, K3,     TURN, ANY,    IMP_CHORDS,   "CHORDS",   "how far the chords loop improvises: the player's chords, with their changes, in another order")
+CTL(DICE, K4,     TURN, ANY,    IMP_LEAD,     "LEAD",     "how far the lead improvises, as the bass does")
+CTL(DICE, SELECT, TURN, ANY,    DICE_ROW,     "ROW",      "ROLL, HOLD or RETURN")
+CTL(DICE, PRESET, TURN, ANY,    DICE_VALUE,   "VALUE",    "change it. ROLL 1 to 99: other dice, other variations (the same ROLL plays the same again). HOLD: a variation plays 1, 2 or 4 times round. RETURN: the loop as played comes back every 2nd, 4th or 8th time, or never")
+CTL(DICE, HOME,   HOLD, ANY,    DICE_CLEAR,   "AS PLAYED", "held two seconds: all four back to 0, every loop as it was played")
+CTL(DICE, GLO,    TAP,  ANY,    DICE_CLOSE,   "BACK",     "back to the main page")
+CTL(DICE, HOME,   TAP,  ANY,    DICE_HOME,    "BACK",     "back to the main page")
+CTL(DICE, PLAY,   TAP,  ANY,    TRANSPORT,    "PLAY",     "start from the top, or stop")
+CTL(DICE, MASTER, TURN, ANY,    VOLUME,       "VOLUME",   "the volume")

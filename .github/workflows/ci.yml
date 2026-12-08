@@ -1,0 +1,59 @@
+# FMLOOP for the FM-1: checks it and builds its package on every push, the way a release builds it (release.sh).
+# It releases nothing: a version tag does that (release.yml, the hub's shared workflow).
+name: ci
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: The control map, the generated files, the host tests
+        run: sh fmloop/build.sh check
+
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: The package, as a release builds it
+        run: sh release.sh
+
+      - name: The package and its SHA-256
+        run: |
+          ls -l fmloop/out/
+          sha256sum fmloop/out/*.fwsc
+
+      # (as text in the log, between @@FILE and @@END: for a session that can read logs but not artifacts)
+      - name: The package in the log (base64)
+        run: |
+          for f in fmloop/out/*.fwsc; do
+            echo "@@FILE $(basename "$f") $(stat -c %s "$f")"
+            base64 -w 120 "$f"
+            echo "@@END"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fmloop-fm1-fwsc
+          path: fmloop/out/*.fwsc
+          if-no-files-found: error

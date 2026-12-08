@@ -1,0 +1,221 @@
+/* FMLOOP's app.c (the part that talks to the FM-1) run against a stand-in for the platform (test/stub/plat.h):
+ * the keys through the 1 kHz tick, the lights, and above all the song's place in the flash: written only when the
+ * song has stopped and is quiet, given up when the panel is touched, back after a restart, the older copy when the
+ * newer is damaged. A host program. SPDX-License-Identifier: MIT */
+#include "stub/harness.h"
+
+static int fails, checks;
+
+static void run(uint32_t ms) { while (ms--) ms1(); }
+static void tap(int b) { st_btn |= 1u << b; run(60); st_btn &= ~(1u << b); run(60); }
+static void key(int k, uint32_t ms) { st_keys |= 1u << k; run(ms); st_keys &= ~(1u << k); run(30); }
+static void ok(int cond, const char *what, long got, long want)
+{
+    checks++;
+    if (!cond) {
+        fails++;
+        printf("  FAIL %s: got %ld, wanted %ld\n", what, got, want);
+    }
+}
+static char bn_lines[8][64];             /* the bench's lines, as the development readout would send them */
+static int bn_n, bn_long;
+static void bn_line(const char *t)
+{
+    if (strlen(t) > 40u)
+        bn_long++;
+    if (bn_n < 8)
+        snprintf(bn_lines[bn_n++], sizeof bn_lines[0], "%s", t);
+}
+static void restart(void)
+{
+    app_host_reboot();
+    st_keys = st_btn = 0;
+    app_init();
+    app_ui_init();
+}
+/* a two-bar drum loop: REC from a stop, one bar counted in, eight hits, REC again */
+static void make_loop(void)
+{
+    int i;
+    tap(B_SEL);
+    tap(B_REC);
+    while (FL.run != 2)
+        ms1();
+    for (i = 0; i < 8; i++) {
+        key(i & 1 ? 4 : 0, 80);
+        run(390);
+    }
+    tap(B_REC);                          /* on the bar line, give or take: the loop is two bars */
+    while (FL.rec)
+        ms1();
+}
+
+int main(void)
+{
+    uint32_t seq0;
+    memset(st_flash, 0xFF, sizeof st_flash);
+    app_tick();                          /* (the tick may run before the app is set up) */
+    app_init();
+    app_ui_init();
+    run(300);
+    printf("a new FM-1: no song in the flash\n");
+    ok(!fa_sv.have, "no song found", fa_sv.have, 0);
+    ok(FL.lat_ms == FA_LATENCY_MS, "the FM-1's own latency", FL.lat_ms, FA_LATENCY_MS);
+    ok(st_blits >= 4, "the four bands drawn", st_blits, 4);
+    run(6000);
+    ok(st_erases == 0 && st_writes == 0, "an empty song is not written", st_erases + st_writes, 0);
+
+    printf("a loop, then quiet: the song is written once\n");
+    make_loop();
+    ok(FL.tr[0].bars == 2, "a two-bar drum loop", FL.tr[0].bars, 2);
+    ok(fl_seq_notes(0) == 8, "its eight notes", fl_seq_notes(0), 8);
+    ok((st_lit_btn & (LED_PLAY_GREEN | 1u << B_PLAY)) || (st_dim_btn & LED_PLAY_GREEN), "PLAY is lit", st_lit_btn, 1);
+    run(8000);
+    ok(st_erases == 0, "nothing written while it plays", st_erases, 0);
+    tap(B_PLAY);
+    ok(FL.run == 0, "stopped", FL.run, 0);
+    run(2000);
+    ok(st_erases == 0, "nor right after the stop", st_erases, 0);
+    run(8000);
+    ok(fa_sv.saves == 1, "written once", fa_sv.saves, 1);
+    ok(st_erases == 1, "one sector erased for a small song", st_erases, 1);
+    ok(FL.msg == FL_MSG_SAVED, "it says so", FL.msg, FL_MSG_SAVED);
+    run(20000);
+    ok(fa_sv.saves == 1, "and not again while nothing changes", fa_sv.saves, 1);
+
+    printf("off and on again: the loop is back\n");
+    seq0 = fa_sv.seq;
+    restart();
+    ok(fa_sv.have && fa_sv.seq == seq0, "the song found", fa_sv.seq, seq0);
+    ok(FL.tr[0].bars == 2 && fl_seq_notes(0) == 8, "the loop as it was", fl_seq_notes(0), 8);
+    ok(FL.part == FL_DRUMS, "the chosen part too", FL.part, FL_DRUMS);
+    run(10000);
+    ok(fa_sv.saves == 0, "nothing to write: the flash has it", fa_sv.saves, 0);
+
+    printf("a change, a write given up half way, then written whole to the other copy\n");
+    st_enc[EN_SELECT] = 10;              /* the tempo: 130 */
+    run(100);
+    ok(FL.tempo == 130, "the tempo turned", FL.tempo, 130);
+    while (fa_sv.state != SV_WRITE)
+        ms1();
+    st_keys |= 1u;                       /* a key during the write */
+    run(200);
+    st_keys = 0;
+    ok(fa_sv.state == SV_IDLE && fa_sv.saves == 0, "the write was given up", fa_sv.state, SV_IDLE);
+    {
+        fa_head h;
+        ok(fa_song_at(fa_sv.cur, &h) && h.seq == seq0, "the copy that counts was not touched", h.seq, seq0);
+    }
+    run(12000);
+    ok(fa_sv.saves == 1 && fa_sv.seq == seq0 + 1u, "then written", fa_sv.seq, seq0 + 1u);
+    restart();
+    ok(FL.tempo == 130 && FL.tr[0].bars == 2, "the newer song after a restart", FL.tempo, 130);
+
+    printf("the newer copy damaged: the older one counts\n");
+    st_flash[fa_sv.cur + 40] ^= 0x55;
+    restart();
+    ok(fa_sv.have && fa_sv.seq == seq0 && FL.tempo == 120, "the older song", FL.tempo, 120);
+    ok(FL.tr[0].bars == 2, "with its loop", FL.tr[0].bars, 2);
+
+    printf("a flash that refuses: nothing breaks, it is not asked again and again\n");
+    st_enc[EN_SELECT] = 5;
+    st_flash_fail = 1;
+    run(15000);
+    ok(fa_sv.fails == 1 && fa_sv.saves == 0, "one try", fa_sv.fails, 1);
+    st_flash_fail = 0;
+
+    printf("a new song (HOME held): the empty song is written, and is there after a restart\n");
+    st_btn |= 1u << B_HOME;
+    run(2300);
+    st_btn = 0;
+    run(100);
+    ok(FL.tr[0].bars == 0, "the loop is gone", FL.tr[0].bars, 0);
+    run(10000);
+    restart();
+    ok(fa_sv.have && FL.tr[0].bars == 0, "still gone after a restart", FL.tr[0].bars, 0);
+
+    printf("a song that version 1.1 left in its second place: found, and not written over while it counts\n");
+    {
+        static uint8_t old[FL_SONG_MAX];
+        fa_head h;
+        uint32_t n;
+        make_loop();
+        tap(B_PLAY);
+        n = (uint32_t)fl_seq_save(old, (int)sizeof old) - 8u;   /* (without the sections' block: as 1.1 wrote it) */
+        h.magic = FA_SONG_MAGIC;
+        h.seq = fa_sv.seq + 5u;
+        h.len = n;
+        h.crc = fa_crc(old, n);
+        memcpy(st_flash + FA_SONG_OLD_B, &h, sizeof h);
+        memcpy(st_flash + FA_SONG_OLD_B + sizeof h, old, n);
+        st_btn |= 1u << B_HOME;          /* (what is in RAM now is not what is found) */
+        run(2300);
+        st_btn = 0;
+        restart();
+        ok(fa_sv.have && fa_sv.cur == FA_SONG_OLD_B, "found where 1.1 kept it", fa_sv.cur, FA_SONG_OLD_B);
+        ok(FL.tr[0].bars == 2 && FL.sec == 0 && FL.sec_own == 1, "its loop, in section A", FL.tr[0].bars, 2);
+        st_enc[EN_SELECT] = 3;
+        run(12000);
+        ok(fa_sv.saves == 1 && fa_sv.cur == FA_SONG_B, "the next write goes beside it", fa_sv.cur, FA_SONG_B);
+        ok(fa_song_at(FA_SONG_OLD_B, &h), "and the old copy was whole all the while", 0, 0);
+        st_enc[EN_SELECT] = 3;
+        run(12000);
+        ok(fa_sv.saves == 2 && fa_sv.cur == FA_SONG_A, "the one after that to the first place", fa_sv.cur, FA_SONG_A);
+        restart();
+        ok(fa_sv.cur == FA_SONG_A && FL.tr[0].bars == 2, "the newest counts after a restart", fa_sv.cur, FA_SONG_A);
+        st_btn |= 1u << B_HOME;          /* (a new song again for what follows) */
+        run(2300);
+        st_btn = 0;
+        run(10000);
+        restart();
+    }
+
+    printf("the screen reader: silent until one listens, then where things stand, then what changes\n");
+    ok(st_said_n == 0, "nothing said while no reader listens", st_said_n, 0);
+    st_ann_on = 1;
+    run(60);
+    ok(st_said_n == 1 && strstr(st_said, "FMLOOP. ") == st_said, "where things stand, once", st_said_n, 1);
+    run(3000);
+    ok(st_said_n == 1, "and nothing more while nothing changes", st_said_n, 1);
+    st_btn |= 1u << B_ENV;
+    run(40);
+    st_btn = 0;
+    run(60);
+    ok(st_said_n == 2 && strstr(st_said, "\nBASS, ") != 0, "the part chosen", st_said_n, 2);
+    st_btn |= 1u << B_GLO;               /* the setup page: its load, voices and late blocks are said too */
+    run(40);
+    st_btn = 0;
+    run(100);
+    st_cpu_pct = 31;
+    st_said[0] = 0;
+    st_ann_where = 1;
+    run(60);
+    ok(strstr(st_said, "SETUP. LOAD 31 PERCENT, 0 VOICES, 0 LATE BLOCKS. KEY C") != 0, "the setup page's load said", st_said_n, 0);
+    st_btn |= 1u << B_GLO;
+    run(40);
+    st_btn = 0;
+    st_ann_on = 0;
+    run(100);
+
+    printf("the bench: what the development readout is told\n");
+    app_log(bn_line);                    /* (the first readout ends what was counted since the start) */
+    bn_n = 0;
+    run(1000);                           /* a second of blocks: 172 or 173 of them, each 700 us by the stand-in's timer */
+    app_log(bn_line);
+    ok(bn_n == 5 && !bn_long, "five lines, none over 40 characters", bn_n, 5);
+    ok(strstr(bn_lines[0], "fmloop") == bn_lines[0] && strstr(bn_lines[0], " load 31 peak 31") != 0, "the load", 0, 0);
+    ok(strstr(bn_lines[1], "block us avg 700 max 700 n 17") == bn_lines[1], "a block's making", 0, 0);
+    ok(!strcmp(bn_lines[2], "gap us min 1400 max 1400"), "from block to block", 0, 0);
+    ok(!strcmp(bn_lines[3], "voices 0 peak 0 late 0 over 0"), "voices and late blocks", 0, 0);
+    ok(strstr(bn_lines[4], "song saves ") == bn_lines[4] && strstr(bn_lines[4], " run 0 lat 14") != 0, "the song's writes", 0, 0);
+    if (fails)
+        for (bn_long = 0; bn_long < bn_n; bn_long++)
+            printf("    %s\n", bn_lines[bn_long]);
+
+    printf("the screen: %ld frames, %.0f rows sent a frame of 240\n", frames, (double)st_rows / (double)frames);
+    if (fails)
+        printf("app: %d of %d checks FAILED\n", fails, checks);
+    else
+        printf("app: all %d checks passed\n", checks);
+    return fails != 0;
+}

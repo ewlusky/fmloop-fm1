@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "fmloop",
+  "name": "FMLOOP",
+  "author": "Evan (ewlusky)",
+  "license": "MIT",
+  "tagline": "a chord synth and loop station with a band of pixel creatures",
+  "description": "A loop station you play like a loop pedal: press REC, hear one bar counted in, play, and the loop closes on the bar line. Four parts (drums, bass, chords, lead), each a pixel creature that hatches, grows, wears what its knobs do and earns a hat. Every sound has four knobs of its own, chip and Mega Drive FM alike. White keys are chords, eleven black keys change them; lit keys show what fits. The band improvises on your loops: your notes, your order. Thirty-eight progressions, two that wander; four meters, sections with fills, a note editor, sixteen lockable effect keys.",
+  "tags": ["groovebox", "synth", "chords"],
+  "install": "https://evanlusky.com/fm1/native/",
+  "site": "https://github.com/ewlusky/megamloop",
+  "source": "https://github.com/ewlusky/megamloop",
+  "screenshot": "docs/screen.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "screen-reader"]
+  },
+  "credits": "Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita (MPL-2.0)."
+}
