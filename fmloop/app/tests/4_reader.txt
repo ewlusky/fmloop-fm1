@@ -1,0 +1,146 @@
+# FMLOOP in the host simulator: a screen reader listens (fm1-reader). The screen is a picture, so the app says in
+# words what changes on it: where things stand, the part chosen, a sound, a value as it settles, a recording as it
+# starts and closes, a chord played by hand, an effect key with its values and its lock, the
+# setup page.
+wait 700
+master 4096
+listen
+said FMLOOP. LEAD, HERO. STOPPED. SECTION A. 120 BPM. KEY C MAJOR. NO LOOPS YET.
+# the parts, and a part put to sleep
+tap SEL
+said DRUMS, CHIP KIT
+tap ENV
+said BASS, TRI BASS
+tap ENV
+said BASS ASLEEP
+tap ENV
+said BASS AWAKE
+# values are said when they settle: the last of a turn, not every click
+turn PRESET 1
+wait 400
+said BASS PULSE BASS
+turn SELECT 5
+wait 400
+said 125 BPM
+turn K1 2
+wait 400
+said WIDTH
+turn ALGO 1
+wait 400
+said POP FOUR
+turn ALGO -1
+wait 400
+said FREE
+# a chord played by hand
+tap LFO
+said CHORDS, SOFT PAD
+key w5 down
+wait 300
+said Dm
+key w5 up
+wait 100
+# a recording: the count, the loop as it closes
+tap SEL
+said DRUMS, CHIP KIT
+tap REC
+said COUNT IN, THEN RECORD DRUMS
+wait 1960
+tapkey w0
+wait 410
+tapkey w2
+wait 410
+tapkey w0
+wait 410
+tapkey w2
+wait 300
+tap REC
+wait 400
+said DRUMS 1 BAR LOOP
+# an effect key: its name as it comes on, a value of its own as it settles, the lock, another effect put on the key
+press FX
+key w7 down
+wait 100
+said TAPE STOP
+key w7 up
+wait 100
+key w8 down
+wait 100
+said LOW PASS
+turn K1 4
+wait 400
+said CUTOFF 10
+turn K3 1
+wait 400
+said SWEEP 1/2
+turn K4 1
+wait 100
+said LOW PASS LOCKED
+key w8 up
+wait 100
+key w14 down
+wait 100
+said BUILD
+turn SELECT 1
+wait 400
+said SOLO
+turn K1 4
+wait 400
+said PART DRUMS AND BASS
+tap HOME
+wait 100
+said BUILD AS NEW
+key w14 up
+release FX
+wait 100
+# "say everything" names what is locked; HOME, the one press that lets everything go
+where
+said LOCKED: LOW PASS.
+tap HOME
+wait 100
+where
+unsaid LOCKED
+# stopping; where things stand now
+tap PLAY
+said STOPPED
+where
+said LOOPS: DRUMS 1 BAR.
+# the setup page
+tap GLO
+said SETUP. KEY C
+# "say everything" on the setup page: the load, the voices and the late blocks that only this page shows
+where
+said LATE BLOCKS. KEY C
+turn SELECT 1
+wait 400
+said SCALE MAJOR
+turn PRESET 1
+wait 400
+said SCALE MINOR
+# the setup page's knobs are the four levels
+turn K2 -2
+wait 400
+said BASS LEVEL
+turn K2 2
+wait 400
+# GLO again: the DICE page, its row and the four parts' IMPROVISE
+tap GLO
+said DICE. ROLL 1
+where
+said IMPROVISE DRUMS 0, BASS 0, CHORDS 0, LEAD 0.
+turn K3 2
+wait 400
+said CHORDS IMPROVISE 2
+turn K3 -2
+wait 400
+tap GLO
+said MAIN PAGE
+# the sections: stopped, SEQ goes to B at once; B has nothing of its own yet
+tap SEQ
+said B, SAME AS A
+where
+said SECTION B, THE SAME AS A.
+# a beat for B's drums makes B its own
+tap ARP
+wait 100
+where
+said SECTION B. 

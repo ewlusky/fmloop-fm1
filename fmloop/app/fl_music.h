@@ -1,0 +1,156 @@
+/* FMLOOP's harmony: scales, the chords the white keys play and what the black keys do to them, how a chord is laid
+ * out for the hands, which notes go well over it, and the lists the band plays from (chord progressions, drum
+ * beats, bass lines). Tables and small pure functions; the one state is the two WANDER walks (fl_prog_walk). SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 Evan (ewlusky). */
+#pragma once
+#include <stdint.h>
+
+/* what a black key does to a chord: each of the eleven black keys does its own thing, and held together they add up
+ * (7TH and INV 1: the seventh chord with its third in the bass) */
+#define FL_M_FLIP 1u                    /* major to minor and back */
+#define FL_M_7TH 2u
+#define FL_M_SUS 4u                     /* SUS4: the fourth in place of the third */
+#define FL_M_ADD9 8u
+#define FL_M_FLAT 16u                   /* the major chord a half step lower: the borrowed chords */
+#define FL_M_13TH 32u                   /* 6TH: a sixth on top (C6; with a seventh, a thirteenth) */
+#define FL_M_SUS2 64u                   /* the second in place of the third */
+#define FL_M_DIM 128u                   /* a small third and a small fifth (with 7TH: the diminished seventh) */
+#define FL_M_INV1 256u                  /* the third in the bass and at the bottom of the hands: the first inversion */
+#define FL_M_INV2 512u                  /* the fifth there: the second inversion (with INV 1: the seventh, the third) */
+#define FL_M_WIDE 1024u                 /* an open voicing: the bass an octave down, the hands spread over two octaves */
+#define FL_NMOD 11
+
+#define FL_NSCALE 7
+#define FL_CHORD_MAX 6                  /* a bass note and up to five above it */
+
+typedef struct {
+    uint8_t root;                       /* 0..11, C = 0 */
+    uint8_t n;                          /* how many of iv[] count */
+    uint8_t iv[5];                      /* semitones above the root: 0, the third (or fourth), the fifth, then 7th, 9th, 13th */
+    uint8_t sev, elev;                  /* the seventh and the eleventh a bass line may reach for, sounded by the chord or
+                                           not (where an eleventh would rub against a major third: the fifth above it) */
+    uint16_t pcs;                       /* its notes as twelve bits, C = bit 0 */
+    uint8_t inv;                        /* which note is at the bottom: 0 the root, 1 the third, 2 the fifth, 3 the seventh */
+    uint8_t wide;                       /* spread over two octaves */
+    char name[12];                      /* "C", "Am7", "Bbmaj7", "C/E" */
+} fl_chord;
+
+const char *fl_scale_name(int scale);
+const char *fl_key_name(int key);
+const char *fl_mod_name(int bit);       /* 0..10: FLIP 7TH SUS4 ADD9 FLAT 6TH SUS2 DIM INV 1 INV 2 WIDE */
+unsigned fl_black_mod(int black);       /* black key 0..10 of the FM-1's (F#3 .. F#5): the FL_M_* bit it holds */
+uint16_t fl_scale_pcs(int key, int scale);
+/* the chord on a step of the scale (degree 0 = the first), changed by FL_M_* */
+void fl_chord_build(fl_chord *c, int key, int scale, int degree, unsigned mods);
+/* its notes for the chord part around `centre` (a MIDI note): the bass note first, then the rest going up; the count */
+int fl_chord_voice(const fl_chord *c, int centre, uint8_t *notes);
+/* which of the twelve notes to light over a chord: its root, its other notes, and the scale's notes that do not rub */
+void fl_guide(const fl_chord *c, int key, int scale, uint16_t *root, uint16_t *tones, uint16_t *safe);
+/* a key as played (a MIDI note on the FM-1's own keys) to the note that sounds: in_key moves the white keys onto the
+ * scale, so the C key is always the first note of the key; otherwise the note as it is */
+int fl_map_note(int note, int key, int scale, int in_key);
+
+/* ---- the meter: how long a bar is and how it is counted ---- */
+/* Everything the band plays is written for sixteen sixteenths a bar. A meter says how many sixteenths its bar has,
+ * which of them are counted (the click, the count-in, the beat boxes), where a bar divides in two, and which step of
+ * a sixteen-step pattern each of its sixteenths plays: 7/8 is 4/4 with the fourth eighth left out, so that what is
+ * left falls in groups of 3 + 2 + 2. */
+#define FL_NMETER 4
+#define FL_STEP 240                     /* a sixteenth, in ticks */
+typedef struct {
+    const char *name;                   /* "4/4" */
+    uint8_t steps;                      /* sixteenths a bar */
+    uint8_t npulse, pulse[5];           /* the counted beats: how many, and the sixteenth each begins on */
+    uint8_t half;                       /* the sixteenth where a chord that lasts half a bar gives way to the next */
+    uint8_t map[20];                    /* each sixteenth's step of a sixteen-step pattern */
+} fl_meter;
+const fl_meter *fl_meter_get(int i);    /* 0 is 4/4 */
+
+/* ---- what the band plays from ---- */
+typedef struct { uint8_t deg; uint16_t mods; uint8_t beats; } fl_pstep;      /* beats: 4 a bar, 2 half of one, in any meter */
+typedef struct {
+    const char *name;
+    uint8_t n;                          /* steps; 0: FREE, no progression */
+    fl_pstep s[12];
+} fl_prog;
+int fl_nprog(void);
+const fl_prog *fl_prog_get(int i);
+/* the last two progressions, WANDER and WANDER FAR, are walks the dice lay out (1, 2; 0: a written one) */
+int fl_prog_wander(int i);
+/* lay both walks out afresh for this key and scale: the same lane and var, the same walks */
+void fl_prog_walk(int key, int scale, uint32_t lane, uint32_t var);
+int32_t fl_prog_pos(int meter, int beats);      /* the ticks from a progression's start to `beats` into it */
+int32_t fl_prog_ticks(const fl_prog *p, int meter);     /* its length in ticks */
+/* the step that plays `at` ticks into the progression (0 .. its length), and the tick that step ends at */
+int fl_prog_step(const fl_prog *p, int meter, int32_t at, int32_t *end);
+
+typedef struct {
+    const char *name;
+    uint8_t swing;                      /* ticks the off sixteenths come late */
+    struct { int8_t drum; const char *steps; } row[5];    /* sixteen steps a bar: X loud, x, o soft, . nothing */
+} fl_beat;
+int fl_nbeat(void);                     /* 0 is OFF */
+const fl_beat *fl_beat_get(int i);
+int fl_nfill(void);                     /* the drums' fills: a bar each, played from where one is asked for */
+const fl_beat *fl_fill_get(int i);
+
+typedef struct {
+    const char *name;
+    uint16_t gate;                      /* how long a note is held, ticks */
+    char steps[17];                     /* sixteen steps: R root, O the octave, F fifth, T third, S seventh or sixth;
+                                           7 the seventh, 9 the ninth, t the tenth, e the eleventh, v the seventh an
+                                           octave up (the wide figures); . nothing */
+} fl_line;
+int fl_nline(void);                     /* 0 is OFF */
+const fl_line *fl_line_get(int i);
+
+/* ---- how the chords and the lead play: the styles (ARP: the next one; ARP held: its page) ---- */
+/* A style is played by one of two players. STRUM and STAB play a RHYTHM of strokes across the chord's notes, as a
+ * guitarist's hand does (down from the bass up, up across the top strings, a muted chuck, a stop): STROKE is the time
+ * from string to string (0: all at once, a keyboard's stab), FEEL where the strokes fall against the grid. PICK, ARP
+ * and CHIP play an arpeggio: ORDER, RATE, RANGE (octaves). CHIP's rates are a game console's frames: one voice that
+ * changes its note sixty or thirty times a second, the chords of an 8-bit soundtrack. DICE varies what each plays,
+ * by the DICE page's ROLL, HOLD and RETURN. Each style keeps its own four values, with the song. */
+enum { FL_CS_BLOCK, FL_CS_STRUM, FL_CS_PICK, FL_CS_STAB, FL_CS_ARP, FL_CS_CHIP, FL_NCSTYLE };
+const char *fl_cstyle_name(int i);
+enum { FL_LS_OFF, FL_LS_ARP, FL_LS_CHIP, FL_LS_TWINKLE, FL_NLSTYLE };
+const char *fl_lstyle_name(int i);
+#define FL_NSTYLE_MAX 6                 /* the most styles a part has (CHORDS) */
+enum { FL_SE_NONE, FL_SE_RHYTHM, FL_SE_ARP };   /* who plays a style: nobody (BLOCK, OFF), the strokes, the arpeggio */
+int fl_style_engine(int chords, int style);     /* chords: 1 the CHORDS' styles, 0 the LEAD's */
+void fl_style_home(int chords, int style, uint8_t *v);  /* its four values as they come */
+const char *fl_style_knob(int engine, int k);   /* knob k's name: RHYTHM STROKE FEEL DICE, ORDER RATE RANGE DICE */
+int fl_style_n(int engine, int k);              /* how many values it has */
+/* value v of knob k as the screen shows it (8 letters at most); 0: an amount, shown as a bar. buf: 12 bytes */
+const char *fl_style_word(int engine, int k, int v, char *buf);
+enum { FL_SK_RHYTHM, FL_SK_STROKE, FL_SK_FEEL, FL_SK_DICE };        /* (the arpeggio's: ORDER, RATE, RANGE, DICE) */
+#define FL_DICE_MAX 10
+
+/* a rhythm of strokes, sixteen sixteenths of a 4/4 bar: D down (loud), d down (soft), U up (loud), u up (soft),
+ * x a muted chuck, - a stop (the hand damps the strings), . the strings ring on */
+typedef struct {
+    const char *name;
+    char steps[17];
+} fl_rhythm;
+int fl_nrhythm(void);
+const fl_rhythm *fl_rhythm_get(int i);
+/* where the strokes fall: swing (65536ths of a beat at which its second eighth falls: 32768 straight), late or early
+ * (ms), how far each stroke strays (ms), whether a strum is centred on the beat (its middle string on it, as a
+ * guitarist's is) and how hard the hand plays (of 256) */
+typedef struct {
+    const char *name;
+    uint16_t swing;
+    int8_t late, stray;
+    uint8_t centre, force;
+} fl_feel;
+#define FL_NFEEL 6
+const fl_feel *fl_feel_get(int i);
+#define FL_NORDER 12
+enum { FL_OR_UP, FL_OR_DOWN, FL_OR_UPDOWN, FL_OR_DOWNUP, FL_OR_IN, FL_OR_OUT, FL_OR_THUMB, FL_OR_PINKY, FL_OR_ALBERTI,
+       FL_OR_STAIRS, FL_OR_TRAVIS, FL_OR_RANDOM };
+const char *fl_order_name(int o);
+/* the i-th note of an order among n notes (low to high), 0..n-1; roll: a dice roll for RANDOM (16 bits) */
+int fl_order_pick(int order, int n, uint32_t i, uint32_t roll);
+#define FL_NRATE 8
+int fl_rate_ticks(int r);               /* ticks from note to note; below 0: frames of a console's 60 a second (-1, -2) */
+const char *fl_rate_name(int r);
