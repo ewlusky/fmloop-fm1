@@ -1,6 +1,5 @@
 {
   "what": "A chip band in a loop pedal for the FM-1. Press PLAY and the band starts: play the lead over it, press REC and it loops. Drums, bass, chords and lead are pixel creatures, the lit keys fit the chord, the band improvises on your loops, sections A B C have fills, 16 punch-in FX.",
-  "displayname": "FMLOOP",
   "author": "Evan",
   "kinds": [
     "groove"
