@@ -11,5 +11,6 @@
   "cheat": "https://github.com/ewlusky/fmloop-fm1/blob/main/fmloop/README.md",
   "image": "docs/card.png",
   "color": "#FFD166",
-  "sounds": "licensed: FM patches and drum samples, used under licence"
+  "sounds": "licensed: FM patches and drum samples, used under licence",
+  "verify": "hub-e582ebcc"
 }
