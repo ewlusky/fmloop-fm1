@@ -17,7 +17,7 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 PIN=0a31f39f6cf4d263e34debda6ebf03375c799ffb
 BSP_PIN=7a9d4da25e966b7635b6282f6da87025a4568e7e
-VERSION="${FMLOOP_FM1_VERSION:-1.9}"
+VERSION="${FMLOOP_FM1_VERSION:-2.0}"
 B="${FM1_BASE_DIR:-$HERE/work/fm1-base}"
 MODE="${1:-package}"
 
@@ -82,6 +82,11 @@ check)
     echo "== every sound ends cleanly, every knob anywhere; a voice taken while it sounds does not click"
     $CC $W -DFL_DEBUG -O2 -o "$T/tail_check" test/tail_check.c app/fl_engine.c -lm
     "$T/tail_check"
+    echo "== every knob is heard: none under its floor, none with a half that does nothing (test/knob_check.c, a minute)"
+    $CC -std=gnu99 -Wall -Wextra -O2 -o "$T/knob_check" test/knob_check.c app/fl_engine.c -lm
+    "$T/knob_check" > "$T/knobs.txt" ||
+        { grep -E '!|H \(' "$T/knobs.txt" >&2; echo "fmloop/build.sh: a knob changes its sound too little (the lines above, of out/check/knobs.txt)" >&2; exit 1; }
+    tail -n 2 "$T/knobs.txt"
     echo "== the player"
     $CC $W -Wno-format -DFL_DEBUG -O1 -g -fsanitize=address,undefined -o "$T/seq_test" test/seq_test.c $SRC -lm
     "$T/seq_test"
